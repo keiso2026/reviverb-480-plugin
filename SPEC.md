@@ -21,7 +21,7 @@ Date: 2026-12-03
   result counts as unverified, not passed.
 - Bundle ID: com.keiso.retroverb480
 - Version display: small version label in the bottom-right corner of
-  the GUI, taken from the project version definition (v1.0.0)
+  the GUI, taken from the project version definition (v1.1.0)
 - Licence: AGPLv3 (LICENSE file and README licence section, same as
   all other keiso plugins)
 
@@ -85,12 +85,92 @@ Not in v1.0 (revisit in v1.1 or later if wanted):
 Chorus knob (differentiation from 224), Freeze, Gate, any 224-style
 band limiting or degradation, MIDI Learn.
 
-## 6. Presets (all original; applied only on selection, program included)
+## 6. Presets (applied only on selection, program included)
+
+v1.0 presets (values original):
 - Init: Hall, the defaults above
 - Vocal Hall: Hall / Decay 3.2 s / Shape 50 %
 - Studio Room: Room / Decay 1.2 s
 - Bright Plate: Plate / Decay 2.5 s / Damping 16 kHz
 - Ambience: Ambience program / Decay 0.6 s
+
+v1.1 additions (10 presets, 15 in total; added 2026-12-03, source
+only - build pending user instruction). The names and uses are
+inspired by the real 480L program directory (Halls / Rooms / Plates /
+Ambience banks and the Rich Plates "Vocal Plate", as listed in the
+public owner's manual), but every parameter value below is original,
+worked out for this plugin's parameter set - the real units'
+per-program parameter values are not published, and none are copied.
+Each new preset sets Program / Decay / Shape / Spread / Pre-Delay /
+Bass Decay / Damping / Diffusion explicitly; Mix and Output are
+never touched by presets.
+- Vocal Plate: Plate / Decay 2.4 s / Shape 35 % / Spread 45 % /
+  Pre-Delay 30 ms / Bass Decay 0.85 x / Damping 12 kHz / Diffusion 75 %
+- Snare Plate: Plate / Decay 1.3 s / Shape 20 % / Spread 30 % /
+  Pre-Delay 10 ms / Bass Decay 0.7 x / Damping 16 kHz / Diffusion 70 %
+- Fat Plate: Plate / Decay 3.2 s / Shape 45 % / Spread 55 % /
+  Pre-Delay 20 ms / Bass Decay 1.35 x / Damping 6.5 kHz / Diffusion 85 %
+- Large Church: Hall / Decay 7.0 s / Shape 70 % / Spread 75 % /
+  Pre-Delay 40 ms / Bass Decay 1.5 x / Damping 5.5 kHz / Diffusion 90 %
+- Jazz Hall: Hall / Decay 3.6 s / Shape 55 % / Spread 55 % /
+  Pre-Delay 25 ms / Bass Decay 1.1 x / Damping 6 kHz / Diffusion 85 %
+- Music Club: Room / Decay 1.7 s / Shape 30 % / Spread 40 % /
+  Pre-Delay 15 ms / Bass Decay 1.0 x / Damping 7 kHz / Diffusion 75 %
+- Wood Room: Room / Decay 1.0 s / Shape 25 % / Spread 35 % /
+  Pre-Delay 10 ms / Bass Decay 1.15 x / Damping 4.5 kHz / Diffusion 70 %
+- Small & Bright: Room / Decay 0.85 s / Shape 20 % / Spread 30 % /
+  Pre-Delay 5 ms / Bass Decay 0.75 x / Damping 17 kHz / Diffusion 65 %
+- Large Ambience: Ambience / Decay 1.8 s / Shape 40 % / Spread 50 % /
+  Pre-Delay 15 ms / Bass Decay 1.0 x / Damping 9 kHz / Diffusion 85 %
+- Parking Hall: Hall / Decay 4.8 s / Shape 60 % / Spread 65 % /
+  Pre-Delay 20 ms / Bass Decay 1.2 x / Damping 8 kHz / Diffusion 55 %
+
+## 6a. User presets (v1.1, added 2026-12-03, source only)
+- The user can save the current settings under a name. A user preset
+  captures the plain values of ALL parameters except the preset
+  selector itself (bypass, program, decay, shape, spread, preDelay,
+  bassDecay, damping, diffusion, mix, output).
+- Storage: one JSON file per preset in
+  `juce::File::userApplicationDataDirectory / "keiso" /
+  "Retro Verb 480" / "User Presets" / <sanitised name>.json`
+  (sanitiser strips path separators / control characters).
+- The editor's preset menu shows, in order: the 15 factory presets,
+  a separator, the user presets labelled "User: <name>", a
+  separator, then "Save Current as User Preset..." and
+  "Delete User Preset...". Selecting a factory item drives the
+  preset parameter exactly as before; selecting a user item applies
+  the stored values. Save prompts for a name and confirms overwrite;
+  delete offers a list prompt and a confirmation.
+- All file IO happens on the message thread; the audio thread is
+  untouched by this feature. Logic lives in
+  Source/ParameterSnapshot.h (shared with the A/B slots and the
+  tests).
+
+## 6b. A/B comparison (v1.1, added 2026-12-03, source only)
+- The processor holds two snapshots (same shape as a user preset)
+  and an active-slot flag. Switching slots first captures the
+  current values into the outgoing slot (edits are auto-kept); an
+  uninitialised incoming slot is initialised with the pre-switch
+  values (B starts as a copy of A), an initialised one is applied.
+- The editor shows A / B buttons in the selector row (active slot
+  lit). Selector row arithmetic: Program 64+6+170, gap 12, Preset
+  56+6+168, gap 8, A 26 + 4 + B 26, gap 8, ON 76 = 630 <= 648.
+- Both snapshots and the active slot are persisted in
+  getStateInformation as an "ABState" child tree of the APVTS state
+  (snapshots as JSON strings), so A/B survives DAW save / reopen.
+  State without that child (v1.0.0) loads with empty slots.
+
+## 6c. Parameter-change behaviour (v1.1 common reverb fix)
+Reported on Retro Verb 224: moving a parameter quickly (esp.
+Pre-Delay) produced a brief smeared / pitchy artefact. Fixed here:
+1. Pre-Delay: the delay time is never smoothed. When the target
+   changes by more than ~1.5 ms, the old tap and the new tap are
+   crossfaded over 90 ms, both taps held static (dual-tap crossfade,
+   retargetable mid-fade from the effective current position).
+2. Other DSP parameters (Decay / Damping / Bass Decay / Diffusion /
+   Shape / Spread): smoothing lengthened 50 ms -> 120 ms.
+3. Program change: the wet signal dips to zero over 50 ms, the tank
+   tuning switches at the bottom, then fades back in over 50 ms.
 
 ## 7. GUI
 - Title: "Retro Verb 480" only (no developer name in the GUI)

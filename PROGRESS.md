@@ -90,7 +90,8 @@
     Version label sits at y 364..378, below the content area
     (ends 344). No overflow.
 - GitHub upload set for the new repo keiso2026/retro-verb-480-plugin
-  (repo path = local path below; build/ and logs are excluded):
+  (repo path = local path below; build/ and logs are excluded;
+  14 files since v1.1 added Source/ParameterSnapshot.h):
   - LICENSE
   - README.md
   - SPEC.md
@@ -98,6 +99,7 @@
   - CMakeLists.txt
   - .gitignore
   - Source/Verb480Reverb.h
+  - Source/ParameterSnapshot.h
   - Source/PluginProcessor.h
   - Source/PluginProcessor.cpp
   - Source/PluginEditor.h
@@ -113,6 +115,32 @@
   (VST3 / AU / Standalone, Intel 10.13 / arm64 11.0 expected). The
   workflow is already pinned to macos-15-intel.
 - DAW check by user: not yet.
+- 2026-12-03: v1.1.0 - 10 presets added (SOURCE ONLY, user
+  instruction: build later, on their say-so).
+  - New presets (indices 5-14, 15 presets in total): Vocal Plate,
+    Snare Plate, Fat Plate, Large Church, Jazz Hall, Music Club,
+    Wood Room, Small & Bright, Large Ambience, Parking Hall.
+    Names/uses inspired by the real 480L program directory (public
+    owner's manual); all values original for this parameter set.
+    Each sets Program / Decay / Shape / Spread / Pre-Delay /
+    Bass Decay / Damping / Diffusion explicitly; Mix / Output
+    untouched. Full values in SPEC.md section 6.
+  - Changed: Source/PluginProcessor.cpp (choice list +
+    applyPresetIfChanged cases 5-14), Source/PluginProcessor.h
+    (preset comment), Source/PluginEditor.cpp (presetBox items
+    6-15), CMakeLists.txt (version 1.0.0 -> 1.1.0 in project
+    VERSION, test app VERSION and JucePlugin_VersionString, so
+    the GUI version label follows), SPEC.md, README.md.
+  - Existing presets 0-4 unchanged. Local Linux compile check:
+    configure + build succeeded (exit 0; plugin, VST3, Standalone
+    and RetroVerb480Test targets all built; only warning is the
+    pre-existing unused 'interval' parameter in makeLogRange).
+    DSP test harness run: ALL TESTS PASSED. Code check only;
+    it does not prove the macOS build.
+  - GitHub upload / Mac build: PENDING user instruction. NOT
+    pushed, NOT built. When that build does happen, the pending
+    common reverb fix recorded below (Pre-Delay dual-tap
+    crossfade etc.) is to be included in the same build.
 
 - 2026-12-03: PENDING common reverb fix (reported on Retro Verb 224,
   user decision: no rebuild for this alone; apply at the next build).
@@ -123,3 +151,52 @@
   (2) other parameters' smoothing lengthened to 100-150 ms;
   (3) Program change gets a short wet fade (50-100 ms).
   Full details in ~/workspace/vst-retro-verb-224/PROGRESS.md.
+  -> IMPLEMENTED in the v1.1 source pass below (same day).
+
+- 2026-12-03: v1.1.0 - user presets + A/B comparison + the pending
+  common reverb fix implemented (SOURCE ONLY; user instruction:
+  build later, on their say-so; NOT pushed to GitHub, no Mac build).
+  - User presets: named snapshots of all parameters except the
+    preset selector, one JSON file per preset under
+    userApplicationDataDirectory/keiso/Retro Verb 480/User Presets/.
+    Editor preset menu is now managed manually (the ComboBox
+    attachment was removed): factory 15, separator, "User: <name>"
+    items, separator, "Save Current as User Preset..." (name prompt,
+    overwrite confirmation) and "Delete User Preset..." (list prompt
+    + confirmation). Factory selection still drives the preset
+    parameter / applyPresetIfChanged exactly as before. All file IO
+    on the message thread.
+  - A/B comparison: processor-held slots A/B with auto-keep on
+    switch (uninitialised incoming slot starts as a copy), A/B
+    buttons in the selector row (active slot lit), both slots + the
+    active flag persisted as an "ABState" child of the APVTS state
+    (v1.0.0 state without the child loads with empty slots).
+  - Common reverb fix: Pre-Delay dual-tap crossfade (90 ms, taps
+    static, starts when the target moves > ~1.5 ms, retargetable
+    mid-fade; delay-time smoothing removed), DSP parameter smoothing
+    50 ms -> 120 ms, Program change wet fade (50 ms out, switch at
+    the bottom, 50 ms in).
+  - New file Source/ParameterSnapshot.h (snapshot struct, JSON
+    serialisation, user preset file helpers) shared by the
+    processor, the editor and the tests; CMakeLists lists it in both
+    target_sources. GitHub upload set is now 14 files.
+  - GUI layout re-verified arithmetically (680x380, content 648):
+    selector row = Program 64+6+170, gap 12, Preset 56+6+168,
+    gap 8, A 26 + 4 + B 26, gap 8, ON 76 = 630 <= 648 (slack 18).
+    Preset combo narrowed 190 -> 168 to make room; rows A/B and the
+    version strip are unchanged. No overflow.
+  - Verification: local Linux compile SUCCEEDED (plugin, VST3,
+    Standalone and RetroVerb480Test targets; exit 0). DSP test
+    harness: ALL 41 CHECKS PASSED (25 existing DSP checks with
+    thresholds unchanged + 16 new: snapshot JSON round-trip, user
+    preset file round-trip (self-cleaning test preset, deleted
+    afterwards), A/B capture/apply on a processor instance, A/B
+    state persistence, v1.0.0-style state compatibility). Existing
+    measurements are essentially unchanged (Hall tail 0.5 s ->
+    1.33 s / 3.0 s -> 2.85 s, Shape early-RMS ratio and modulation
+    ratio 0.627 identical); the only visible shift is the Decay
+    0.5 s render peak 0.105 -> 0.085, because the test sets the
+    Program after prepareToPlay, so the new program wet fade
+    (50 ms out + 50 ms in) runs over the silent blocks just before
+    the impulse at ~106 ms. No threshold was loosened.
+  - GitHub upload / Mac build: PENDING user instruction.

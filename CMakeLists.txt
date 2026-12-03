@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.22)
 # This must be set before project().
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 
-project(RetroVerb480 VERSION 1.0.0)
+project(RetroVerb480 VERSION 1.1.0)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -37,7 +37,7 @@ juce_add_plugin(RetroVerb480
 
 juce_generate_juce_header(RetroVerb480)
 
-target_sources(RetroVerb480 PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_sources(RetroVerb480 PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ParameterSnapshot.h)
 
 target_compile_definitions(RetroVerb480 PUBLIC
     JUCE_WEB_BROWSER=0
@@ -52,10 +52,10 @@ target_link_libraries(RetroVerb480
 # the GitHub workflow does not enable it).
 option(RETRO_VERB_480_BUILD_TESTS "Build the Retro Verb 480 DSP test harness" OFF)
 if(RETRO_VERB_480_BUILD_TESTS)
-    juce_add_console_app(RetroVerb480Test PRODUCT_NAME "RetroVerb480Test" VERSION 1.0.0)
+    juce_add_console_app(RetroVerb480Test PRODUCT_NAME "RetroVerb480Test" VERSION 1.1.0)
     juce_generate_juce_header(RetroVerb480Test)
     target_sources(RetroVerb480Test PRIVATE
-        Test/TestMain.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+        Test/TestMain.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ParameterSnapshot.h)
     target_compile_definitions(RetroVerb480Test PRIVATE
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
@@ -64,7 +64,7 @@ if(RETRO_VERB_480_BUILD_TESTS)
         JucePlugin_Manufacturer="keiso"
         JucePlugin_ManufacturerCode=0x4b656973
         JucePlugin_PluginCode=0x52563438
-        JucePlugin_VersionString="1.0.0")
+        JucePlugin_VersionString="1.1.0")
     target_link_libraries(RetroVerb480Test
         PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp juce::juce_gui_basics
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

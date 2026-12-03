@@ -38,7 +38,7 @@ JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タ
 | Mix | 0〜100 % | 100 % | ドライ／ウェットのバランス。センドで使う前提の初期値です。インサートで使うときは下げてください |
 | Output | -24〜+12 dB | 0 dB | 最終音量 |
 | ON/OFF | ON / OFF | ON | 切り替えは約40msのクロスフェードで、バイパス中もリバーブ回路は回り続けます |
-| Preset | 下表の5種 | Init | 選んだときにだけ Program を含む各パラメーターへ反映されます |
+| Preset | 下表の15種 | Init | 選んだときにだけ Program を含む各パラメーターへ反映されます |
 
 ## プリセット（Preset）
 
@@ -49,9 +49,39 @@ JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タ
 | Studio Room | Program=Room / Decay 1.2 秒 | 狭めの録音室 |
 | Bright Plate | Program=Plate / Decay 2.5 秒 / Damping 16 kHz | 明るいプレート |
 | Ambience | Program=Ambience / Decay 0.6 秒 | 部屋の空気だけ足す |
+| Vocal Plate | Program=Plate / Decay 2.4 秒 / Shape 35 % / Spread 45 % / Pre-Delay 30 ms / Bass Decay 0.85 倍 / Damping 12 kHz / Diffusion 75 % | ボーカル用のプレート |
+| Snare Plate | Program=Plate / Decay 1.3 秒 / Shape 20 % / Spread 30 % / Pre-Delay 10 ms / Bass Decay 0.7 倍 / Damping 16 kHz / Diffusion 70 % | 短く明るいスネア用プレート |
+| Fat Plate | Program=Plate / Decay 3.2 秒 / Shape 45 % / Spread 55 % / Pre-Delay 20 ms / Bass Decay 1.35 倍 / Damping 6.5 kHz / Diffusion 85 % | 太く暗めのプレート |
+| Large Church | Program=Hall / Decay 7.0 秒 / Shape 70 % / Spread 75 % / Pre-Delay 40 ms / Bass Decay 1.5 倍 / Damping 5.5 kHz / Diffusion 90 % | 教会のような大きな空間 |
+| Jazz Hall | Program=Hall / Decay 3.6 秒 / Shape 55 % / Spread 55 % / Pre-Delay 25 ms / Bass Decay 1.1 倍 / Damping 6 kHz / Diffusion 85 % | 温かめの中ホール |
+| Music Club | Program=Room / Decay 1.7 秒 / Shape 30 % / Spread 40 % / Pre-Delay 15 ms / Bass Decay 1.0 倍 / Damping 7 kHz / Diffusion 75 % | ライブハウスの近さ |
+| Wood Room | Program=Room / Decay 1.0 秒 / Shape 25 % / Spread 35 % / Pre-Delay 10 ms / Bass Decay 1.15 倍 / Damping 4.5 kHz / Diffusion 70 % | 木の部屋の柔らかさ |
+| Small & Bright | Program=Room / Decay 0.85 秒 / Shape 20 % / Spread 30 % / Pre-Delay 5 ms / Bass Decay 0.75 倍 / Damping 17 kHz / Diffusion 65 % | 小さく明るい部屋 |
+| Large Ambience | Program=Ambience / Decay 1.8 秒 / Shape 40 % / Spread 50 % / Pre-Delay 15 ms / Bass Decay 1.0 倍 / Damping 9 kHz / Diffusion 85 % | 空気感を足す大きめのアンビエンス |
+| Parking Hall | Program=Hall / Decay 4.8 秒 / Shape 60 % / Spread 65 % / Pre-Delay 20 ms / Bass Decay 1.2 倍 / Damping 8 kHz / Diffusion 55 % | 硬く反射の立つコンクリート空間 |
+
+- v1.1.0 で追加した10種の名前と用途は、実機（480L）のプログラム一覧（公開マニュアルの Halls／Rooms／Plates／Ambience バンクと Rich Plates の Vocal Plate）を参考にしていますが、パラメーター値は本プラグインのパラメーター体系に合わせて作ったオリジナルです（実機のプログラム別パラメーター値は公開されていません）。
+- 新しい10種は Program／Decay／Shape／Spread／Pre-Delay／Bass Decay／Damping／Diffusion を設定します。Mix と Output はプリセットでは変更しません。
 
 - Preset を選んだ後は各ノブは自由に動かせます。別の Preset に切り替えたときにだけ値が再設定されます。
 - プロジェクトを読み込んだときに、保存されていたノブ位置がプリセットで上書きされることはありません。
+
+## ユーザープリセット（v1.1.0〜）
+
+自分で作った設定を名前を付けて保存できます。
+
+- Preset メニューの下の方に **「User: ○○」** として表示されます（工場プリセットとは区別して表示されます）。選ぶ操作は工場プリセットと同じです
+- 保存：Preset メニューの **「Save Current as User Preset...」** から名前を入力します。同名がある場合は上書き確認が出ます
+- 削除：Preset メニューの **「Delete User Preset...」** から選んで削除します（確認が出ます）
+- 保存先はユーザーフォルダ内の `keiso/Retro Verb 480/User Presets/`（JSONファイル）で、DAWを閉じても残ります
+
+## A/B 比較（v1.1.0〜）
+
+設定を編集中に、2つの設定を聴き比べるための機能です。Preset コンボの右にある **A / B ボタン**で切り替えます（選択中の方が光ります）。
+
+- 編集中の設定は、今いる側のスロットに**自動で保持**されます。Bに切り替えると最初はAと同じ設定から始まるので、そこから変えて聴き比べられます
+- Aに戻すと、Aで編集していた設定がそのまま再現されます
+- A/B の中身は DAW のプロジェクト保存にも一緒に残ります（プロジェクトを開き直しても比較が続きます）
 
 ## ライセンス（Licence）
 
@@ -115,8 +145,9 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Retro Verb 4
 ├── SPEC.md                   確定仕様書 v1.0
 ├── Source/
 │   ├── Verb480Reverb.h         リバーブ本体（DSP：Shape/Spread＋ランダムモジュレーション）
+│   ├── ParameterSnapshot.h     ユーザープリセット／A/B比較のスナップショット処理
 │   ├── PluginProcessor.h/.cpp  パラメーター／プリセット／入出力処理
-│   └── PluginEditor.h/.cpp     画面（ロータリー9個＋Program/Presetコンボ＋ON/OFF＋バージョン表示）
+│   └── PluginEditor.h/.cpp     画面（ロータリー9個＋Program/Presetコンボ＋ON/OFF＋A/B＋バージョン表示）
 ├── Test/
 │   └── TestMain.cpp            DSPサニティテスト（任意ビルド、製品には含まれません）
 └── .github/workflows/
@@ -124,5 +155,13 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Retro Verb 4
 ```
 
 ## 修正履歴
+
+### v1.1.0（2026-12-03）プリセット追加＋ユーザープリセット／A/B比較 ― ソースのみ・未ビルド（ビルドは指示待ち）
+
+- プリセットを5種から15種に増やしました（Vocal Plate／Snare Plate／Fat Plate／Large Church／Jazz Hall／Music Club／Wood Room／Small & Bright／Large Ambience／Parking Hall を追加。うち Vocal Plate はボーカル用のプレート設定）
+- ユーザープリセット保存機能を追加しました（Preset メニュー内に「User: ○○」と区別して表示、保存／削除つき）
+- A/B比較機能を追加しました（編集中の設定をA/B両スロットに自動保持しボタン1つで切替、DAWプロジェクト保存にも残ります）
+- リバーブ共通修正を入れました（Pre-Delay は時間を滑らかに動かす方式をやめて旧新2タップの90msクロスフェードに変更、他のパラメーターのスムージングを120msへ延長、Program 切替に50ms＋50msのウェットフェードを追加）
+- この版はまだ GitHub へ上げておらず、Mac ビルドもしていません
 
 ### v1.0.0（2026-12-03）初版
