@@ -4,9 +4,11 @@
 // Layout (window 680x380, padding 16 -> inner 648x348, y 16..364):
 //   title            y 16..46   (30)
 //   gap 6
-//   selector row     y 52..80   (28): Program label 64 + combo 170,
-//                        gap 12, Preset label 56 + combo 190,
-//                        ON toggle 76 on the right (rest is slack)
+//   selector row     y 52..80   (28): Program label 64 + 6 + combo
+//                        170, gap 12, Preset label 56 + 6 + combo 168,
+//                        gap 8, A button 26 + 4 + B button 26, gap 8,
+//                        ON toggle 76 on the right
+//                        = 630 <= 648 (slack 18)
 //   gap 10
 //   row A            y 90..240  (150): Decay column 200 wide on the
 //                        left (LED-style numeric seconds display),
@@ -44,13 +46,23 @@ RetroVerb480AudioProcessorEditor::RetroVerb480AudioProcessorEditor (RetroVerb480
     presetLabel.setColour (juce::Label::textColourId, juce::Colours::lightgrey);
     presetLabel.setJustificationType (juce::Justification::centredRight);
     addAndMakeVisible (presetLabel);
-    presetBox.addItem ("Init", 1);
-    presetBox.addItem ("Vocal Hall", 2);
-    presetBox.addItem ("Studio Room", 3);
-    presetBox.addItem ("Bright Plate", 4);
-    presetBox.addItem ("Ambience", 5);
     addAndMakeVisible (presetBox);
-    presetAttachment = std::make_unique<ComboBoxAttachment> (apvts, RetroVerb480AudioProcessor::presetParameterID, presetBox);
+    rebuildPresetMenu();
+    presetBox.onChange = [this] { handlePresetSelection(); };
+
+    // A/B comparison buttons: the active slot is lit. Switching
+    // auto-keeps the edits of the slot being left (processor side).
+    for (auto* button : { &abButtonA, &abButtonB })
+    {
+        button->setColour (juce::TextButton::buttonColourId, juce::Colour (0xff3a3a40));
+        button->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff4da3ff));
+        button->setColour (juce::TextButton::textColourOffId, juce::Colours::lightgrey);
+        button->setColour (juce::TextButton::textColourOnId, juce::Colours::white);
+        addAndMakeVisible (*button);
+    }
+    abButtonA.onClick = [this] { audioProcessor.setActiveABSlot (0); updateABButtons(); };
+    abButtonB.onClick = [this] { audioProcessor.setActiveABSlot (1); updateABButtons(); };
+    updateABButtons();
 
     powerToggle.setColour (juce::ToggleButton::textColourId, juce::Colours::whitesmoke);
     powerToggle.setColour (juce::ToggleButton::tickColourId, juce::Colour (0xff4da3ff));
@@ -126,6 +138,229 @@ void RetroVerb480AudioProcessorEditor::timerCallback()
         .getRawParameterValue (RetroVerb480AudioProcessor::bypassParameterID)->load() < 0.5f;
     if (powerToggle.getToggleState() != effectOn)
         powerToggle.setToggleState (effectOn, juce::dontSendNotification);
+
+    // Keep the A/B highlight and the factory preset display in sync
+    // with changes that did not come from this editor (automation,
+    // state load). While a user preset is shown it owns the display.
+    updateABButtons();
+    if (currentUserPresetName.isEmpty())
+        refreshPresetSelectionDisplay();
+}
+
+//==============================================================================
+// Preset menu: factory presets (IDs 1..15, driven through the preset
+// parameter exactly as before), user presets (IDs 1000+index, applied
+// from their JSON files), and the save / delete actions (IDs 9001 /
+// 9002). Item IDs are rebuilt together with the menu, so the handler
+// always resolves user items against the current name list.
+
+namespace
+{
+constexpr int userPresetIdBase = 1000;
+constexpr int saveActionId = 9001;
+constexpr int deleteActionId = 9002;
+const juce::StringArray factoryPresetNames {
+    "Init", "Vocal Hall", "Studio Room", "Bright Plate", "Ambience",
+    "Vocal Plate", "Snare Plate", "Fat Plate", "Large Church", "Jazz Hall",
+    "Music Club", "Wood Room", "Small & Bright", "Large Ambience", "Parking Hall"
+};
+} // namespace
+
+void RetroVerb480AudioProcessorEditor::rebuildPresetMenu()
+{
+    userPresetNames = audioProcessor.getUserPresetNames();
+    presetBox.clear (juce::dontSendNotification);
+    for (int i = 0; i < factoryPresetNames.size(); ++i)
+        presetBox.addItem (factoryPresetNames[i], i + 1);
+    if (! userPresetNames.isEmpty())
+    {
+        presetBox.addSeparator();
+        presetBox.addSectionHeading ("User Presets");
+        for (int i = 0; i < userPresetNames.size(); ++i)
+            presetBox.addItem ("User: " + userPresetNames[i], userPresetIdBase + i);
+    }
+    presetBox.addSeparator();
+    presetBox.addItem ("Save Current as User Preset...", saveActionId);
+    presetBox.addItem ("Delete User Preset...", deleteActionId);
+    refreshPresetSelectionDisplay();
+}
+
+void RetroVerb480AudioProcessorEditor::refreshPresetSelectionDisplay()
+{
+    int wantedId = 0;
+    if (currentUserPresetName.isNotEmpty())
+    {
+        const int idx = userPresetNames.indexOf (currentUserPresetName);
+        if (idx >= 0)
+            wantedId = userPresetIdBase + idx;
+        else
+            currentUserPresetName.clear(); // file vanished; fall back
+    }
+    if (wantedId == 0)
+    {
+        const int factoryIndex = (int) audioProcessor.getValueTreeState()
+            .getRawParameterValue (RetroVerb480AudioProcessor::presetParameterID)->load();
+        wantedId = juce::jlimit (0, factoryPresetNames.size() - 1, factoryIndex) + 1;
+    }
+    if (presetBox.getSelectedId() != wantedId)
+        presetBox.setSelectedId (wantedId, juce::dontSendNotification);
+}
+
+void RetroVerb480AudioProcessorEditor::handlePresetSelection()
+{
+    const int id = presetBox.getSelectedId();
+
+    if (id >= 1 && id <= factoryPresetNames.size())
+    {
+        currentUserPresetName.clear();
+        if (auto* param = audioProcessor.getValueTreeState()
+                .getParameter (RetroVerb480AudioProcessor::presetParameterID))
+        {
+            param->beginChangeGesture();
+            param->setValueNotifyingHost (param->convertTo0to1 ((float) (id - 1)));
+            param->endChangeGesture();
+        }
+        return;
+    }
+
+    if (id >= userPresetIdBase && id < userPresetIdBase + userPresetNames.size())
+    {
+        const auto name = userPresetNames[id - userPresetIdBase];
+        if (audioProcessor.loadUserPreset (name))
+            currentUserPresetName = name;
+        refreshPresetSelectionDisplay();
+        return;
+    }
+
+    if (id == saveActionId)
+    {
+        saveUserPresetFlow();
+        return;
+    }
+
+    if (id == deleteActionId)
+    {
+        deleteUserPresetFlow();
+        return;
+    }
+}
+
+void RetroVerb480AudioProcessorEditor::saveUserPresetFlow()
+{
+    auto* window = new juce::AlertWindow ("Save User Preset",
+                                          "Enter a name for the current settings:",
+                                          juce::AlertWindow::NoIcon);
+    window->addTextEditor ("name", currentUserPresetName);
+    window->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    window->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    window->enterModalState (true, juce::ModalCallbackFunction::create (
+        [this, window] (int result)
+        {
+            if (result != 1)
+            {
+                refreshPresetSelectionDisplay();
+                return;
+            }
+            const auto name = rv480::sanitiseUserPresetName (window->getTextEditorContents ("name"));
+            if (name.isEmpty())
+            {
+                refreshPresetSelectionDisplay();
+                return;
+            }
+            auto doSave = [this, name]
+            {
+                if (audioProcessor.saveUserPreset (name))
+                    currentUserPresetName = name;
+                rebuildPresetMenu();
+            };
+            if (audioProcessor.userPresetExists (name) && name != currentUserPresetName)
+            {
+                juce::AlertWindow::showOkCancelBox (
+                    juce::AlertWindow::QuestionIcon, "Overwrite User Preset?",
+                    "A user preset named \"" + name + "\" already exists. Overwrite it?",
+                    "Overwrite", "Cancel", nullptr,
+                    juce::ModalCallbackFunction::create (
+                        [this, doSave] (int confirmed)
+                        {
+                            if (confirmed == 1)
+                                doSave();
+                            else
+                                refreshPresetSelectionDisplay();
+                        }));
+            }
+            else
+            {
+                doSave();
+            }
+        }), true);
+}
+
+void RetroVerb480AudioProcessorEditor::deleteUserPresetFlow()
+{
+    if (userPresetNames.isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync (
+            juce::AlertWindow::InfoIcon, "Delete User Preset",
+            "There are no user presets to delete.");
+        refreshPresetSelectionDisplay();
+        return;
+    }
+
+    auto* window = new juce::AlertWindow ("Delete User Preset",
+                                          "Choose the user preset to delete:",
+                                          juce::AlertWindow::NoIcon);
+    window->addComboBox ("presetList", userPresetNames);
+    if (currentUserPresetName.isNotEmpty())
+        if (auto* box = window->getComboBoxComponent ("presetList"))
+            box->setSelectedItemIndex (userPresetNames.indexOf (currentUserPresetName),
+                                       juce::dontSendNotification);
+    window->addButton ("Delete", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    window->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    window->enterModalState (true, juce::ModalCallbackFunction::create (
+        [this, window] (int result)
+        {
+            if (result != 1)
+            {
+                refreshPresetSelectionDisplay();
+                return;
+            }
+            juce::String name;
+            if (auto* box = window->getComboBoxComponent ("presetList"))
+            {
+                const int idx = box->getSelectedItemIndex();
+                if (idx >= 0 && idx < userPresetNames.size())
+                    name = userPresetNames[idx];
+            }
+            if (name.isEmpty())
+            {
+                refreshPresetSelectionDisplay();
+                return;
+            }
+            juce::AlertWindow::showOkCancelBox (
+                juce::AlertWindow::WarningIcon, "Delete User Preset?",
+                "Delete the user preset \"" + name + "\"? This cannot be undone.",
+                "Delete", "Cancel", nullptr,
+                juce::ModalCallbackFunction::create (
+                    [this, name] (int confirmed)
+                    {
+                        if (confirmed == 1)
+                        {
+                            audioProcessor.deleteUserPreset (name);
+                            if (currentUserPresetName == name)
+                                currentUserPresetName.clear();
+                        }
+                        rebuildPresetMenu();
+                    }));
+        }), true);
+}
+
+void RetroVerb480AudioProcessorEditor::updateABButtons()
+{
+    const bool aActive = audioProcessor.getActiveABSlot() == 0;
+    if (abButtonA.getToggleState() != aActive)
+        abButtonA.setToggleState (aActive, juce::dontSendNotification);
+    if (abButtonB.getToggleState() == aActive)
+        abButtonB.setToggleState (! aActive, juce::dontSendNotification);
 }
 
 void RetroVerb480AudioProcessorEditor::paint (juce::Graphics& g) { g.fillAll (juce::Colour (0xff202024)); }
@@ -137,15 +372,22 @@ void RetroVerb480AudioProcessorEditor::resized()
     titleLabel.setBounds (area.removeFromTop (30));
     area.removeFromTop (6);
 
+    // Selector row: 64+6+170 + 12 + 56+6+168 + 8 + 26+4+26 + 8 + 76
+    // = 630 <= 648 (slack 18 on the right of the preset combo side).
     auto selectorRow = area.removeFromTop (28);
     powerToggle.setBounds (selectorRow.removeFromRight (76));
+    selectorRow.removeFromRight (8);
+    abButtonB.setBounds (selectorRow.removeFromRight (26));
+    selectorRow.removeFromRight (4);
+    abButtonA.setBounds (selectorRow.removeFromRight (26));
+    selectorRow.removeFromRight (8);
     programLabel.setBounds (selectorRow.removeFromLeft (64));
     selectorRow.removeFromLeft (6);
     programBox.setBounds (selectorRow.removeFromLeft (170));
     selectorRow.removeFromLeft (12);
     presetLabel.setBounds (selectorRow.removeFromLeft (56));
     selectorRow.removeFromLeft (6);
-    presetBox.setBounds (selectorRow.removeFromLeft (190));
+    presetBox.setBounds (selectorRow.removeFromLeft (168));
     area.removeFromTop (10);
 
     // Row A (150 high): Decay 200 wide, then 3 knobs across the remaining 436.
