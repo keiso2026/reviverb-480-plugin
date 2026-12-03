@@ -27,7 +27,7 @@ RetroVerb480AudioProcessorEditor::RetroVerb480AudioProcessorEditor (RetroVerb480
 {
     auto& apvts = audioProcessor.getValueTreeState();
 
-    titleLabel.setText ("Retro Verb 480", juce::dontSendNotification);
+    titleLabel.setText ("ReviVerb 480", juce::dontSendNotification);
     titleLabel.setFont (juce::FontOptions (20.0f, juce::Font::bold));
     titleLabel.setColour (juce::Label::textColourId, juce::Colours::whitesmoke);
     titleLabel.setJustificationType (juce::Justification::centred);

@@ -1,7 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 
-// Parameter snapshot + user preset file support for Retro Verb 480.
+// Parameter snapshot + user preset file support for ReviVerb 480.
 //
 // A ParameterSnapshot is a plain map of parameter ID -> plain value
 // for every APVTS parameter EXCEPT the factory preset selector. It is
@@ -9,7 +9,7 @@
 //  - the A/B comparison slots (held by the processor, persisted in
 //    the DAW state as JSON strings), and
 //  - user preset files: one JSON file per preset in
-//    userApplicationDataDirectory / "keiso" / "Retro Verb 480" /
+//    userApplicationDataDirectory / "keiso" / "ReviVerb 480" /
 //    "User Presets" / <sanitised name>.json
 //
 // All functions here run on the message thread (or a test thread);
@@ -75,7 +75,7 @@ inline juce::File getUserPresetDirectory()
 {
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
              .getChildFile ("keiso")
-             .getChildFile ("Retro Verb 480")
+             .getChildFile ("ReviVerb 480")
              .getChildFile ("User Presets");
 }
 

@@ -3,7 +3,7 @@
 #include "Verb480Reverb.h"
 #include "ParameterSnapshot.h"
 
-// Retro Verb 480 - clean, full-bandwidth digital reverb in the style
+// ReviVerb 480 - clean, full-bandwidth digital reverb in the style
 // of a classic high-end hardware digital reverb (sonic model only;
 // the product name / GUI use neither the hardware maker's name nor
 // the vendor name).
