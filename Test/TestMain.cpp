@@ -1,4 +1,4 @@
-// Headless DSP sanity test for Retro Verb 480.
+// Headless DSP sanity test for ReviVerb 480.
 // Renders an impulse through the processor at 48 kHz and checks:
 //  - Hall: -60 dB tail time follows Decay (0.5 s vs 3.0 s).
 //  - Programs differ: Room / Plate / Ambience vs Hall.
