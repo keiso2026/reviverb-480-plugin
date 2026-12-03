@@ -12,6 +12,7 @@
 //    dry-only with no tail.
 #include <JuceHeader.h>
 #include "../Source/PluginProcessor.h"
+#include "../Source/ParameterSnapshot.h"
 #include "../Source/Verb480Reverb.h"
 #include <cmath>
 #include <cstdio>
@@ -324,6 +325,85 @@ int main()
     std::printf ("Bypass: peak=%.3f tail-60dB=%.2fs finite=%d\n", bypassed.peak, byTail, (int) bypassed.finite);
     check (bypassed.finite && bypassed.peak > 0.9 && bypassed.peak < 1.1, "bypass passes the dry impulse at unity");
     check (byTail >= 0.0 && byTail < 0.3, "bypass has no reverb tail");
+
+    // --- Snapshot JSON round-trip (user preset / A/B serialisation) ---
+    {
+        rv480::ParameterSnapshot snap;
+        snap.initialised = true;
+        snap.values["program"] = 2.0f;
+        snap.values["decay"] = 2.8f;
+        snap.values["damping"] = 12345.0f;
+        snap.values["mix"] = 100.0f;
+        const auto roundTripped = rv480::snapshotFromJSONString (rv480::snapshotToJSONString (snap));
+        check (roundTripped == snap, "snapshot JSON round-trip preserves all values");
+        check (! rv480::snapshotFromJSONString ("").initialised,
+               "empty JSON string yields an uninitialised snapshot");
+    }
+
+    // --- User preset file round-trip (self-cleaning test preset) ---
+    {
+        const juce::String testName = "__TestRoundTrip__";
+        rv480::ParameterSnapshot snap;
+        snap.initialised = true;
+        snap.values["decay"] = 4.25f;
+        snap.values["preDelay"] = 33.0f;
+        check (rv480::saveUserPreset (testName, snap), "user preset file saves");
+        check (rv480::userPresetExists (testName), "user preset file exists after save");
+        rv480::ParameterSnapshot loaded;
+        const bool okLoad = rv480::loadUserPreset (testName, loaded);
+        check (okLoad && loaded == snap, "user preset file round-trip preserves all values");
+        check (rv480::listUserPresetNames().contains (testName), "user preset appears in the name list");
+        check (rv480::deleteUserPreset (testName) && ! rv480::userPresetExists (testName),
+               "user preset file deletes");
+        check (rv480::sanitiseUserPresetName ("a/b:c") == "a-b-c", "preset name sanitiser strips path characters");
+    }
+
+    // --- A/B capture / apply on a processor instance ---
+    {
+        RetroVerb480AudioProcessor proc;
+        auto rawValue = [&proc] (const char* id)
+        {
+            return proc.getValueTreeState().getRawParameterValue (id)->load();
+        };
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 5.0f);
+        setParam (proc, RetroVerb480AudioProcessor::dampingParameterID, 4000.0f);
+        proc.setActiveABSlot (1); // A captured; B starts as a copy
+        check (proc.getActiveABSlot() == 1, "A/B: active slot switches to B");
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 5.0f) < 0.01f,
+               "A/B: first switch to B keeps the current settings (copy)");
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 1.0f);
+        proc.setActiveABSlot (0); // B edits auto-kept; A applied
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 5.0f) < 0.01f
+               && std::abs (rawValue (RetroVerb480AudioProcessor::dampingParameterID) - 4000.0f) < 1.0f,
+               "A/B: switching back restores A's settings");
+        proc.setActiveABSlot (1);
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 1.0f) < 0.01f,
+               "A/B: B's edits were auto-kept while away");
+
+        // A/B persists through the DAW state
+        juce::MemoryBlock stateData;
+        proc.getStateInformation (stateData);
+        RetroVerb480AudioProcessor proc2;
+        proc2.setStateInformation (stateData.getData(), (int) stateData.getSize());
+        check (proc2.getActiveABSlot() == 1, "A/B: active slot survives state save/load");
+        check (proc2.getABSlot (0).initialised
+               && std::abs (proc2.getABSlot (0).values.at ("decay") - 5.0f) < 0.01f,
+               "A/B: slot A snapshot survives state save/load");
+        check (proc2.getABSlot (1).initialised
+               && std::abs (proc2.getABSlot (1).values.at ("decay") - 1.0f) < 0.01f,
+               "A/B: slot B snapshot survives state save/load");
+
+        // v1.0.0-style state (APVTS only, no AB child) still loads
+        RetroVerb480AudioProcessor proc3;
+        auto plainState = proc3.getValueTreeState().copyState();
+        std::unique_ptr<juce::XmlElement> plainXml (plainState.createXml());
+        juce::MemoryBlock plainData;
+        proc3.copyXmlToBinary (*plainXml, plainData);
+        proc3.setStateInformation (plainData.getData(), (int) plainData.getSize());
+        check (! proc3.getABSlot (0).initialised && ! proc3.getABSlot (1).initialised
+               && proc3.getActiveABSlot() == 0,
+               "state without A/B data loads with empty slots (v1.0.0 compatible)");
+    }
 
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;
