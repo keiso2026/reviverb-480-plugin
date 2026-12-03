@@ -1,10 +1,10 @@
-# Retro Verb 480 ― デジタルリバーブ
+# ReviVerb 480 ― デジタルリバーブ
 
-JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タイプ）を目指したエフェクトプラグインです。Retro Verb シリーズの1つです。
+JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タイプ）を目指したエフェクトプラグインです。ReviVerb シリーズの1つです（シリーズ名は旧称「Retro Verb」から改名しました。経緯は修正履歴をご覧ください）。
 
 ## このプラグインについて
 
-- **名前**: Retro Verb 480（メーカー名: keiso、プラグインコード: RV48）
+- **名前**: ReviVerb 480（メーカー名: keiso、プラグインコード: RV48）
 - **形式**: VST3 と AU（Audio Unit）の両方をビルドします（＋ Standalone）
 - **対応チャンネル**: モノラル入力／ステレオ入力対応、出力はステレオ
 - **動作環境**: macOS 10.13（High Sierra）以降（Intel Mac）／ macOS 11（Big Sur）以降（Apple Silicon Mac）。ユニバーサルバイナリです。最低バージョンはビルド設定で 10.13 に固定しています（`CMAKE_OSX_DEPLOYMENT_TARGET=10.13`）
@@ -15,7 +15,7 @@ JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タ
 
 - **Program**: Hall / Room / Plate / Ambience の4種。タンクのチューニングだけが切り替わります
 - **モジュレーション**: ノブはありません。内部でランダムにゆっくり変動する微量のモジュレーション（周期的なうねりではない方式）だけが入っています
-- Retro Verb 224 のような暗く揺れる「効かせる」リバーブではなく、きれいで均一な「空間を作る」リバーブを目指しています
+- ReviVerb 224 のような暗く揺れる「効かせる」リバーブではなく、きれいで均一な「空間を作る」リバーブを目指しています
 
 ## 商標について
 
@@ -73,7 +73,7 @@ JUCE 8 で作った、往年の高級デジタルリバーブ（Lexicon 480L タ
 - Preset メニューの下の方に **「User: ○○」** として表示されます（工場プリセットとは区別して表示されます）。選ぶ操作は工場プリセットと同じです
 - 保存：Preset メニューの **「Save Current as User Preset...」** から名前を入力します。同名がある場合は上書き確認が出ます
 - 削除：Preset メニューの **「Delete User Preset...」** から選んで削除します（確認が出ます）
-- 保存先はユーザーフォルダ内の `keiso/Retro Verb 480/User Presets/`（JSONファイル）で、DAWを閉じても残ります
+- 保存先はユーザーフォルダ内の `keiso/ReviVerb 480/User Presets/`（JSONファイル）で、DAWを閉じても残ります
 
 ## A/B 比較（v1.1.0〜）
 
@@ -109,15 +109,15 @@ Copyright (C) 2026 keiso
 1. Actions タブで完了した実行（run）を開きます
 2. ページ下部の **Artifacts** から `RetroVerb480-macOS` をダウンロードします（要GitHubログイン）
 3. zip を展開すると、中に次の2つが入っています
-   - `Retro Verb 480.vst3`
-   - `Retro Verb 480.component`
+   - `ReviVerb 480.vst3`
+   - `ReviVerb 480.component`
 
 ### 3. Mac にインストールする
 
 | ファイル | コピー先 |
 |---|---|
-| `Retro Verb 480.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
-| `Retro Verb 480.component` | `~/Library/Audio/Plug-Ins/Components/` |
+| `ReviVerb 480.vst3` | `~/Library/Audio/Plug-Ins/VST3/` |
+| `ReviVerb 480.component` | `~/Library/Audio/Plug-Ins/Components/` |
 
 すでに古い版が入っている場合は、先に古い版を削除してからコピーしてください。
 
@@ -126,14 +126,14 @@ Copyright (C) 2026 keiso
 ターミナルで次の2行を実行してください。
 
 ```sh
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Retro Verb 480.vst3"
-xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Retro Verb 480.component"
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"ReviVerb 480.vst3"
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"ReviVerb 480.component"
 ```
 
 ### 5. DAW で確認する
 
 1. Studio One などの DAW を起動します（起動時にスキャンされます）。すでに起動していた場合はプラグインの再スキャンを実行してください
-2. エフェクト一覧に **Retro Verb 480**（keiso 製）が表示されれば成功です
+2. エフェクト一覧に **ReviVerb 480**（keiso 製）が表示されれば成功です
 3. Program の切り替え、Decay／Shape／Spread の効き、ON/OFF でプチノイズが出ないかを確認してください
 
 ## プロジェクト構成
@@ -155,6 +155,13 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Retro Verb 4
 ```
 
 ## 修正履歴
+
+### 改名（2026-12-03）「Retro Verb 480」→「ReviVerb 480」― ソースのみ・未ビルド
+
+- シリーズ名「Retro Verb」が実在製品（Vermona Retroverb Lancet、GFS Retro Verb Classic）と紛らわしいため、シリーズ全体を「ReviVerb」に改名しました。本プラグインも「ReviVerb 480」になります
+- 変わるのは表示名だけです：プラグイン名・画面タイトル・成果物名（`ReviVerb 480.vst3`／`ReviVerb 480.component`）・ユーザープリセットの保存先フォルダ（`keiso/ReviVerb 480/User Presets/`）
+- プラグインコード（RV48）・メーカーコード（Keis）・バンドルIDは変えていないので、DAW からは従来と同じプラグインとして認識されます。音やパラメーターも変わりません
+- バージョンは 1.1.0 のままです。この改名はまだビルドしていません（GitHub には旧名「Retro Verb 480」の v1.1.0 ビルドが載っています）。次回ビルドから新名で出ます
 
 ### v1.1.0（2026-12-03）プリセット追加＋ユーザープリセット／A/B比較 ― ソースのみ・未ビルド（ビルドは指示待ち）
 

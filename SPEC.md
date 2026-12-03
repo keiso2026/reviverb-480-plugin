@@ -1,4 +1,4 @@
-# Retro Verb 480 - Specification v1.0 (Confirmed)
+# ReviVerb 480 - Specification v1.0 (Confirmed)
 
 Status: Confirmed by user on 2026-12-03 (user approved the recommended
 settings: "build with the recommended settings, details to be
@@ -6,8 +6,11 @@ reconsidered after trying it").
 Date: 2026-12-03
 
 ## 1. Basic Information
-- Name: Retro Verb 480
-- Series: Retro Verb (224 = RV24 / 480 = RV48 / QR = RVQR / RM = RVRM)
+- Name: ReviVerb 480 (renamed from "Retro Verb 480" on 2026-12-03;
+  the whole series was renamed "Retro Verb" -> "ReviVerb" because
+  existing products use similar names. Plugin code, manufacturer
+  code and bundle ID are unchanged, so DAW recognition is preserved)
+- Series: ReviVerb (224 = RV24 / 480 = RV48 / QR = RVQR / RM = RVRM)
 - Type: Clean, full-bandwidth digital reverb (Lexicon 480L type). The
   product name and GUI do not use "Lexicon" or "480L" (trademark);
   the hardware is the sonic model only.
@@ -25,8 +28,8 @@ Date: 2026-12-03
 - Licence: AGPLv3 (LICENSE file and README licence section, same as
   all other keiso plugins)
 
-## 2. Differentiation from Retro Verb 224 (design axis)
-| Item | Retro Verb 224 | Retro Verb 480 (this plugin) |
+## 2. Differentiation from ReviVerb 224 (design axis)
+| Item | ReviVerb 224 | ReviVerb 480 (this plugin) |
 |---|---|---|
 | Bandwidth | ~8-15 kHz, dark | Full bandwidth, no band limit |
 | Grit / degradation | early-digital character | None, clean |
@@ -132,7 +135,7 @@ never touched by presets.
   bassDecay, damping, diffusion, mix, output).
 - Storage: one JSON file per preset in
   `juce::File::userApplicationDataDirectory / "keiso" /
-  "Retro Verb 480" / "User Presets" / <sanitised name>.json`
+  "ReviVerb 480" / "User Presets" / <sanitised name>.json`
   (sanitiser strips path separators / control characters).
 - The editor's preset menu shows, in order: the 15 factory presets,
   a separator, the user presets labelled "User: <name>", a
@@ -161,7 +164,7 @@ never touched by presets.
   State without that child (v1.0.0) loads with empty slots.
 
 ## 6c. Parameter-change behaviour (v1.1 common reverb fix)
-Reported on Retro Verb 224: moving a parameter quickly (esp.
+Reported on ReviVerb 224: moving a parameter quickly (esp.
 Pre-Delay) produced a brief smeared / pitchy artefact. Fixed here:
 1. Pre-Delay: the delay time is never smoothed. When the target
    changes by more than ~1.5 ms, the old tap and the new tap are
@@ -173,7 +176,7 @@ Pre-Delay) produced a brief smeared / pitchy artefact. Fixed here:
    tuning switches at the bottom, then fades back in over 50 ms.
 
 ## 7. GUI
-- Title: "Retro Verb 480" only (no developer name in the GUI)
+- Title: "ReviVerb 480" only (no developer name in the GUI)
 - Layout: Program / Preset selectors and ON/OFF on the upper row;
   Decay (large, LED-style seconds display) + Shape / Spread /
   Pre-Delay on row A; Bass Decay / Damping / Diffusion / Mix /

@@ -23,7 +23,7 @@ juce_add_plugin(RetroVerb480
     PLUGIN_MANUFACTURER_CODE Keis
     PLUGIN_CODE             RV48
     FORMATS                 VST3 AU Standalone
-    PRODUCT_NAME            "Retro Verb 480"
+    PRODUCT_NAME            "ReviVerb 480"
     DESCRIPTION             "Clean full-bandwidth digital reverb in the style of a classic high-end hardware digital reverb (Shape / Spread build-up, Hall / Room / Plate / Ambience programs)"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
@@ -50,7 +50,7 @@ target_link_libraries(RetroVerb480
 
 # Optional headless DSP test harness (not part of the shipped plugin build;
 # the GitHub workflow does not enable it).
-option(RETRO_VERB_480_BUILD_TESTS "Build the Retro Verb 480 DSP test harness" OFF)
+option(RETRO_VERB_480_BUILD_TESTS "Build the ReviVerb 480 DSP test harness" OFF)
 if(RETRO_VERB_480_BUILD_TESTS)
     juce_add_console_app(RetroVerb480Test PRODUCT_NAME "RetroVerb480Test" VERSION 1.1.0)
     juce_generate_juce_header(RetroVerb480Test)
@@ -59,7 +59,7 @@ if(RETRO_VERB_480_BUILD_TESTS)
     target_compile_definitions(RetroVerb480Test PRIVATE
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
-        JucePlugin_Name="Retro Verb 480"
+        JucePlugin_Name="ReviVerb 480"
         JucePlugin_Desc="Digital reverb"
         JucePlugin_Manufacturer="keiso"
         JucePlugin_ManufacturerCode=0x4b656973

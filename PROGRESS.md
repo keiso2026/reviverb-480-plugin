@@ -1,4 +1,4 @@
-# Retro Verb 480 - progress notes
+# ReviVerb 480 - progress notes
 
 - 2026-12-03: v1.0.0 project created at ~/workspace/vst-retro-verb-480/
   - Vendor keiso, manufacturer Keis, plugin code RV48, bundle ID
@@ -200,3 +200,60 @@
     (50 ms out + 50 ms in) runs over the silent blocks just before
     the impulse at ~106 ms. No threshold was loosened.
   - GitHub upload / Mac build: PENDING user instruction.
+- 2026-12-03: Product renamed "Retro Verb 480" -> "ReviVerb 480"
+  (SOURCE ONLY - GitHub upload / Mac build NOT done; GitHub still
+  carries the v1.1.0 build under the old name "Retro Verb 480").
+  The user renamed the whole series from "Retro Verb" to
+  "ReviVerb" (existing products use similar names: Vermona
+  Retroverb Lancet, GFS Retro Verb Classic). Version stays 1.1.0.
+  Same approach as the ReviVerb RM rename.
+  - Changed: CMakeLists PRODUCT_NAME and the test target's
+    JucePlugin_Name -> "ReviVerb 480" (plus the test-harness option
+    description); GUI title label in PluginEditor.cpp -> "ReviVerb
+    480"; user preset folder userApplicationDataDirectory / keiso /
+    "ReviVerb 480" / "User Presets" (ParameterSnapshot.h
+    getUserPresetDirectory; no migration - the user confirmed they
+    have never saved a user preset); SPEC.md and README.md now use
+    the new name for all current descriptions (README history
+    section records the rename); source comments in
+    PluginProcessor.h, ParameterSnapshot.h and TestMain.cpp updated.
+  - Deliberately UNCHANGED: plugin code RV48, manufacturer code
+    Keis, bundle ID com.keiso.retroverb480 (DAW recognition
+    preserved), parameter IDs, state format (the "ABState" state
+    child and v1.0.0 / v1.1.0 states still load), DSP behaviour,
+    CMake project/target names (RetroVerb480 / RetroVerb480Test -
+    internal identifiers only), C++ class names
+    (RetroVerb480AudioProcessor etc.), the user-preset file format
+    string "RetroVerb480UserPreset" (never shown to the user;
+    loadUserPreset does not check it, so preset files stay
+    interchangeable), the GitHub workflow artifact name
+    RetroVerb480-macOS, and the GitHub repository name
+    retro-verb-480-plugin.
+  - Historical entries above keep the old name as the record of
+    v1.0.0 / v1.1.0 at the time (including the v1.1 user-preset
+    entry's old folder path); this entry is the rename record.
+    The only other old-name mentions left in the docs are the
+    rename notes themselves (SPEC.md section 1, README.md intro
+    and history section).
+  - Verification: local Linux build succeeded (exit 0; VST3
+    "ReviVerb 480.vst3", Standalone "ReviVerb 480" and
+    RetroVerb480Test all built; generated JuceHeader.h
+    ProjectInfo::projectName is "ReviVerb 480", versionString
+    still "1.1.0"). DSP test harness: ALL TESTS PASSED, output
+    identical to the pre-rename run (thresholds unchanged; the
+    rename does not touch DSP; the fresh test binary contains
+    "ReviVerb 480" and no "Retro Verb 480"). Grep of the tree
+    (excluding build/ and logs): no current/user-visible "Retro
+    Verb 480" remains - the only hits are the historical entries
+    above and the rename records in SPEC.md / README.md / this
+    entry.
+
+- 2026-12-03 (pending, for the next build): rename the GitHub
+  repository retro-verb-480-plugin -> reviverb-480-plugin at the
+  next build, per the user's instruction relayed from the ReviVerb
+  RM chat (the series rename now also covers repo names; RM was
+  renamed the same day). Not to be done separately in advance.
+  GitHub redirects the old URL automatically. Note: this supersedes
+  the "repository name unchanged" point in the rename entry above -
+  that applied to the source-only rename step; the repo rename is
+  scheduled together with the next build.
