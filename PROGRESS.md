@@ -300,3 +300,56 @@
     Source/PluginEditor.cpp, Test/TestMain.cpp, SPEC.md (section 1
     version + section 6b), README.md (A/B section + v1.2.0 changelog
     entry), PROGRESS.md (this entry).
+
+- 2026-12-07 (pending note): the A->B copy button glyph. v1.2.0 as
+  built uses "->" (U+2192); on ReviComp 2A the same glyph rendered
+  as "..." in the DAW, so the source here has already been switched
+  to ">" with the button widened to 28 px. User decision (via the
+  main chat): wait and see - keep using v1.2.0 as is, no v1.2.1
+  rebuild now. If the user's DAW check shows "...", build a fixed
+  version at that point; otherwise the fix rides along with the
+  next 480 change/build automatically.
+
+- 2026-12-07: v1.2.1 - A->B copy button glyph fix (SOURCE ONLY;
+  GitHub upload / Mac build NOT done - the Mac build follows
+  separately, on instruction).
+  - The user confirmed by DAW screenshot (2026-12-07) that the
+    v1.2.0 copy button renders as "..." in Studio One, exactly the
+    failure seen on ReviComp 2A: the "→" glyph (U+2192) is missing
+    from the font the DAW uses. The fix that was already in the
+    source (button text ">" and width 22 -> 28 px) is now the
+    v1.2.1 change. This supersedes the wait-and-see note above -
+    the "..." display is confirmed, so the fixed version is being
+    prepared.
+  - Version bumped 1.2.0 -> 1.2.1 in CMakeLists (project VERSION,
+    test app VERSION and JucePlugin_VersionString). The generated
+    JuceHeader.h reports versionString = "1.2.1", and the editor
+    version label follows (visible as "v1.2.1" in the UI capture).
+    SPEC.md section 1 version-display line updated to v1.2.1.
+  - Layout re-verified from the actual resized() code (window
+    680x380, content width 648): Program 64+6+170, gap 12, Preset
+    56+6+144, gap 8, A 26 + 4 + Copy 28 + 4 + B 26, gap 8, ON 76
+    = 638 <= 648 (slack 10). The wider copy button fits with NO
+    further shrink of the Preset combo. The stale layout comment
+    at the top of PluginEditor.cpp (still quoting copy 22 / total
+    632) was corrected to 28 / 638.
+  - Verification: local Linux build SUCCEEDED (exit 0; plugin,
+    VST3 "ReviVerb 480.vst3", Standalone and RetroVerb480Test all
+    built). DSP test harness: ALL TESTS PASSED - 47 PASS / 0 FAIL
+    (that is every check() call in TestMain.cpp; thresholds
+    unchanged; measured values identical to before, Hall tails
+    1.33 s / 2.85 s, modulation ratio 0.627). Note: the "49 checks"
+    figure in the v1.2.0 entry above was a miscount - the harness
+    has 47 checks.
+  - UI capture (standing rule): the Linux editor was rendered
+    without a window frame to ui-capture.png (680x380) with a
+    peerless snapshot harness, and the capture was inspected:
+    the copy button clearly shows ">", the selector row fits with
+    no overflow / overlap / clipped labels, all knob labels and
+    value boxes are fully visible, and the version label reads
+    "v1.2.1". No layout problem found.
+  - README changelog: v1.2.1 entry added; the v1.2.0 entry's stale
+    "source only / not built" wording was corrected (v1.2.0 WAS
+    Mac-built and published on 2026-12-07).
+  - Changed files: CMakeLists.txt, Source/PluginEditor.cpp,
+    SPEC.md, README.md, PROGRESS.md, plus ui-capture.png (new).
