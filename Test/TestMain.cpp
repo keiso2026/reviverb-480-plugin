@@ -405,6 +405,68 @@ int main()
                "state without A/B data loads with empty slots (v1.0.0 compatible)");
     }
 
+    // --- A -> B copy button logic ---
+    {
+        RetroVerb480AudioProcessor proc;
+        auto rawValue = [&proc] (const char* id)
+        {
+            return proc.getValueTreeState().getRawParameterValue (id)->load();
+        };
+
+        // Neither slot has been used yet: copying first seeds A from
+        // the live settings, then copies that snapshot into B. The
+        // active slot and live settings must not change.
+        check (! proc.getABSlot (0).initialised && ! proc.getABSlot (1).initialised,
+               "A->B copy: both slots start uninitialised");
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 3.7f);
+        setParam (proc, RetroVerb480AudioProcessor::shapeParameterID, 33.0f);
+        proc.copyABSlotAToB();
+        check (proc.getActiveABSlot() == 0
+               && std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 3.7f) < 0.01f,
+               "A->B copy: uninitialised A seeds from live settings without switching or applying");
+        check (proc.getABSlot (0).initialised && proc.getABSlot (1) == proc.getABSlot (0)
+               && std::abs (proc.getABSlot (1).values.at ("decay") - 3.7f) < 0.01f
+               && std::abs (proc.getABSlot (1).values.at ("shape") - 33.0f) < 0.01f,
+               "A->B copy: B receives the seeded A snapshot");
+
+        // While A is active, later live edits are captured into A by
+        // the copy operation before B is overwritten.
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 6.5f);
+        proc.copyABSlotAToB();
+        check (proc.getActiveABSlot() == 0
+               && std::abs (proc.getABSlot (0).values.at ("decay") - 6.5f) < 0.01f
+               && std::abs (proc.getABSlot (1).values.at ("decay") - 6.5f) < 0.01f,
+               "A->B copy: active A is refreshed from live settings before copying");
+
+        // Change the live settings, then switch to B: the copied B
+        // snapshot (not the intervening live edit) is applied.
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 1.25f);
+        check (std::abs (proc.getABSlot (1).values.at ("decay") - 6.5f) < 0.01f,
+               "A->B copy: editing after copying does not alter stored B");
+        proc.setActiveABSlot (1);
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 6.5f) < 0.01f,
+               "A->B copy: switching to B applies the copied A values");
+
+        // While B is active, copying uses the stored A snapshot and
+        // leaves both the active slot and current live settings alone.
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 0.8f);
+        proc.copyABSlotAToB();
+        check (proc.getActiveABSlot() == 1
+               && std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 0.8f) < 0.01f
+               && std::abs (proc.getABSlot (1).values.at ("decay") - 1.25f) < 0.01f,
+               "A->B copy: while B is active, stored A replaces B without changing live settings");
+
+        // The copied B snapshot persists through the DAW state.
+        juce::MemoryBlock stateData;
+        proc.getStateInformation (stateData);
+        RetroVerb480AudioProcessor proc2;
+        proc2.setStateInformation (stateData.getData(), (int) stateData.getSize());
+        check (proc2.getActiveABSlot() == 1
+               && proc2.getABSlot (1).initialised
+               && std::abs (proc2.getABSlot (1).values.at ("decay") - 1.25f) < 0.01f,
+               "A->B copy: copied B snapshot survives state save/load");
+    }
+
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", failures);
     return failures == 0 ? 0 : 1;
 }
