@@ -24,7 +24,7 @@ Date: 2026-12-03
   result counts as unverified, not passed.
 - Bundle ID: com.keiso.retroverb480
 - Version display: small version label in the bottom-right corner of
-  the GUI, taken from the project version definition (v1.2.0)
+  the GUI, taken from the project version definition (v1.2.1)
 - Licence: AGPLv3 (LICENSE file and README licence section, same as
   all other keiso plugins)
 
