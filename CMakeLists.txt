@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.22)
 # This must be set before project().
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
 
-project(RetroVerb480 VERSION 1.2.0)
+project(RetroVerb480 VERSION 1.2.1)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -52,7 +52,7 @@ target_link_libraries(RetroVerb480
 # the GitHub workflow does not enable it).
 option(RETRO_VERB_480_BUILD_TESTS "Build the ReviVerb 480 DSP test harness" OFF)
 if(RETRO_VERB_480_BUILD_TESTS)
-    juce_add_console_app(RetroVerb480Test PRODUCT_NAME "RetroVerb480Test" VERSION 1.2.0)
+    juce_add_console_app(RetroVerb480Test PRODUCT_NAME "RetroVerb480Test" VERSION 1.2.1)
     juce_generate_juce_header(RetroVerb480Test)
     target_sources(RetroVerb480Test PRIVATE
         Test/TestMain.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ParameterSnapshot.h)
@@ -64,7 +64,7 @@ if(RETRO_VERB_480_BUILD_TESTS)
         JucePlugin_Manufacturer="keiso"
         JucePlugin_ManufacturerCode=0x4b656973
         JucePlugin_PluginCode=0x52563438
-        JucePlugin_VersionString="1.2.0")
+        JucePlugin_VersionString="1.2.1")
     target_link_libraries(RetroVerb480Test
         PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp juce::juce_gui_basics
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
