@@ -70,6 +70,7 @@ public:
     // current settings, an initialised one is applied.
     int getActiveABSlot() const { return activeABSlot; }
     void setActiveABSlot (int slot);
+    void copyABSlotAToB();
     const rv480::ParameterSnapshot& getABSlot (int slot) const
     { return slot == 1 ? abSlotB : abSlotA; }
 

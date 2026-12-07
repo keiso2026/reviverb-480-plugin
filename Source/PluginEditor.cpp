@@ -5,10 +5,10 @@
 //   title            y 16..46   (30)
 //   gap 6
 //   selector row     y 52..80   (28): Program label 64 + 6 + combo
-//                        170, gap 12, Preset label 56 + 6 + combo 168,
-//                        gap 8, A button 26 + 4 + B button 26, gap 8,
-//                        ON toggle 76 on the right
-//                        = 630 <= 648 (slack 18)
+//                        170, gap 12, Preset label 56 + 6 + combo 144,
+//                        gap 8, A button 26 + 4 + copy button 22 + 4 +
+//                        B button 26, gap 8, ON toggle 76 on the right
+//                        = 632 <= 648 (slack 16)
 //   gap 10
 //   row A            y 90..240  (150): Decay column 200 wide on the
 //                        left (LED-style numeric seconds display),
@@ -62,6 +62,16 @@ RetroVerb480AudioProcessorEditor::RetroVerb480AudioProcessorEditor (RetroVerb480
     }
     abButtonA.onClick = [this] { audioProcessor.setActiveABSlot (0); updateABButtons(); };
     abButtonB.onClick = [this] { audioProcessor.setActiveABSlot (1); updateABButtons(); };
+
+    // Copy A -> B sits between the slot buttons. It only copies the
+    // stored snapshot; it does not switch slots or change the sound.
+    abCopyButton.setButtonText (juce::String::fromUTF8 ("→"));
+    abCopyButton.setTitle ("Copy A to B");
+    abCopyButton.setTooltip ("Copy A to B");
+    abCopyButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff3a3a40));
+    abCopyButton.setColour (juce::TextButton::textColourOffId, juce::Colours::lightgrey);
+    abCopyButton.onClick = [this] { audioProcessor.copyABSlotAToB(); updateABButtons(); };
+    addAndMakeVisible (abCopyButton);
     updateABButtons();
 
     powerToggle.setColour (juce::ToggleButton::textColourId, juce::Colours::whitesmoke);
@@ -372,12 +382,14 @@ void RetroVerb480AudioProcessorEditor::resized()
     titleLabel.setBounds (area.removeFromTop (30));
     area.removeFromTop (6);
 
-    // Selector row: 64+6+170 + 12 + 56+6+168 + 8 + 26+4+26 + 8 + 76
-    // = 630 <= 648 (slack 18 on the right of the preset combo side).
+    // Selector row: 64+6+170 + 12 + 56+6+144 + 8 + 26+4+22+4+26
+    // + 8 + 76 = 632 <= 648 (slack 16).
     auto selectorRow = area.removeFromTop (28);
     powerToggle.setBounds (selectorRow.removeFromRight (76));
     selectorRow.removeFromRight (8);
     abButtonB.setBounds (selectorRow.removeFromRight (26));
+    selectorRow.removeFromRight (4);
+    abCopyButton.setBounds (selectorRow.removeFromRight (22));
     selectorRow.removeFromRight (4);
     abButtonA.setBounds (selectorRow.removeFromRight (26));
     selectorRow.removeFromRight (8);
@@ -387,7 +399,7 @@ void RetroVerb480AudioProcessorEditor::resized()
     selectorRow.removeFromLeft (12);
     presetLabel.setBounds (selectorRow.removeFromLeft (56));
     selectorRow.removeFromLeft (6);
-    presetBox.setBounds (selectorRow.removeFromLeft (168));
+    presetBox.setBounds (selectorRow.removeFromLeft (144));
     area.removeFromTop (10);
 
     // Row A (150 high): Decay 200 wide, then 3 knobs across the remaining 436.

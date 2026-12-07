@@ -25,7 +25,7 @@ private:
     juce::Label titleLabel, programLabel, presetLabel, versionLabel;
     juce::ComboBox programBox, presetBox;
     juce::ToggleButton powerToggle { "ON" };
-    juce::TextButton abButtonA { "A" }, abButtonB { "B" };
+    juce::TextButton abButtonA { "A" }, abCopyButton, abButtonB { "B" };
     juce::StringArray userPresetNames;
     juce::String currentUserPresetName; // empty = factory selection shown
     struct SliderWithLabel { juce::Slider slider; juce::Label label; };

@@ -175,6 +175,20 @@ void RetroVerb480AudioProcessor::setActiveABSlot (int slot)
         applyParameterSnapshot (incoming);
 }
 
+void RetroVerb480AudioProcessor::copyABSlotAToB()
+{
+    // Copying is a slot-only operation: it never applies a snapshot,
+    // switches the active slot, or changes the live parameters. If A
+    // is active, its stored snapshot is first refreshed from the live
+    // settings (the same capture used when switching away from A).
+    // The same refresh also seeds A when neither slot has been used
+    // yet, so B always ends up holding what A currently shows.
+    if (activeABSlot == 0 || ! abSlotA.initialised)
+        abSlotA = captureParameterSnapshot();
+
+    abSlotB = abSlotA;
+}
+
 //==============================================================================
 // User presets (file IO on the message thread; see ParameterSnapshot.h)
 
