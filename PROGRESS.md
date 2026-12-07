@@ -257,3 +257,46 @@
   the "repository name unchanged" point in the rename entry above -
   that applied to the source-only rename step; the repo rename is
   scheduled together with the next build.
+
+- 2026-12-03: v1.2.0 - A-to-B copy button added (SOURCE ONLY;
+  GitHub upload / Mac build NOT done, per instruction; GitHub still
+  carries the v1.1.0 ReviVerb 480 build).
+  - Editor: a small right-arrow button ("→", tooltip and accessible
+    title "Copy A to B") now sits between the A and B buttons in the
+    selector row. It calls the new processor method
+    copyABSlotAToB().
+  - Behaviour: B := A, with B marked initialised. If A is the active
+    slot, the live settings are first captured into A through the
+    same captureParameterSnapshot() path used by setActiveABSlot();
+    if A is still uninitialised (neither slot has been used), A is
+    seeded from the live settings first, then copied. Copying never
+    switches the active slot, never applies a snapshot, and never
+    changes the live parameters / current sound. Because the copy
+    goes through the existing abSlotB field, it persists through the
+    existing "ABState" state save/load unchanged.
+  - Layout re-verified arithmetically (window stays 680x380,
+    content width 648): Program 64+6+170, gap 12, Preset 56+6+144,
+    gap 8, A 26 + 4 + Copy 22 + 4 + B 26, gap 8, ON 76 = 632 <= 648
+    (slack 16). The Preset combo was narrowed 168 -> 144 to fit the
+    new button; rows A/B and the version strip are unchanged. No
+    overflow.
+  - Version bumped 1.1.0 -> 1.2.0 in CMakeLists (project VERSION,
+    test app VERSION and JucePlugin_VersionString). The editor
+    version label reads ProjectInfo::versionString and follows
+    automatically - verified in the generated JuceHeader.h
+    (versionString = "1.2.0").
+  - Verification: local Linux build SUCCEEDED (exit 0; plugin, VST3,
+    Standalone and RetroVerb480Test targets all built; only the
+    pre-existing warnings). DSP test harness: ALL 49 CHECKS PASSED
+    (41 existing checks with thresholds unchanged + 8 new A->B copy
+    checks: uninitialised-A seeding, active-A live capture, stored B
+    untouched by later edits, switching to B applies the copied
+    values, copy while B is active leaves the active slot and live
+    settings unchanged, and the copied B survives state save/load).
+    Existing measurements unchanged (Hall tails 1.33 s / 2.85 s,
+    modulation ratio 0.627).
+  - Changed files: CMakeLists.txt, Source/PluginProcessor.h,
+    Source/PluginProcessor.cpp, Source/PluginEditor.h,
+    Source/PluginEditor.cpp, Test/TestMain.cpp, SPEC.md (section 1
+    version + section 6b), README.md (A/B section + v1.2.0 changelog
+    entry), PROGRESS.md (this entry).

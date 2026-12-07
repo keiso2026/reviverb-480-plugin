@@ -24,7 +24,7 @@ Date: 2026-12-03
   result counts as unverified, not passed.
 - Bundle ID: com.keiso.retroverb480
 - Version display: small version label in the bottom-right corner of
-  the GUI, taken from the project version definition (v1.1.0)
+  the GUI, taken from the project version definition (v1.2.0)
 - Licence: AGPLv3 (LICENSE file and README licence section, same as
   all other keiso plugins)
 
@@ -149,19 +149,28 @@ never touched by presets.
   Source/ParameterSnapshot.h (shared with the A/B slots and the
   tests).
 
-## 6b. A/B comparison (v1.1, added 2026-12-03, source only)
+## 6b. A/B comparison (v1.1; A-to-B copy added in v1.2)
 - The processor holds two snapshots (same shape as a user preset)
   and an active-slot flag. Switching slots first captures the
   current values into the outgoing slot (edits are auto-kept); an
   uninitialised incoming slot is initialised with the pre-switch
   values (B starts as a copy of A), an initialised one is applied.
 - The editor shows A / B buttons in the selector row (active slot
-  lit). Selector row arithmetic: Program 64+6+170, gap 12, Preset
-  56+6+168, gap 8, A 26 + 4 + B 26, gap 8, ON 76 = 630 <= 648.
+  lit), with a small right-arrow copy button between them
+  (tooltip / accessible name: "Copy A to B"). Clicking it copies
+  slot A into slot B and marks B initialised. If A is active, the
+  live settings are first captured into A using the same capture
+  path as a slot switch; if A has not been initialised yet, it is
+  seeded from the live settings first. Copying never switches the
+  active slot and never changes the live settings or current sound.
+- Selector row arithmetic (v1.2): Program 64+6+170, gap 12, Preset
+  56+6+144, gap 8, A 26 + 4 + Copy 22 + 4 + B 26, gap 8, ON 76
+  = 632 <= 648 (slack 16). The window remains 680 x 380.
 - Both snapshots and the active slot are persisted in
   getStateInformation as an "ABState" child tree of the APVTS state
-  (snapshots as JSON strings), so A/B survives DAW save / reopen.
-  State without that child (v1.0.0) loads with empty slots.
+  (snapshots as JSON strings), so A/B - including a copied B -
+  survives DAW save / reopen. State without that child (v1.0.0)
+  loads with empty slots.
 
 ## 6c. Parameter-change behaviour (v1.1 common reverb fix)
 Reported on ReviVerb 224: moving a parameter quickly (esp.
