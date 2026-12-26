@@ -80,6 +80,16 @@ public:
     bool saveUserPreset (const juce::String& name);
     bool loadUserPreset (const juce::String& name);
     bool deleteUserPreset (const juce::String& name) { return rv480::deleteUserPreset (name); }
+
+    // GUI preset-menu re-selection (v1.3.0): choosing the factory
+    // preset that is ALREADY current changes no parameter value,
+    // so the processBlock change poll (applyPresetIfChanged) would
+    // never re-apply it. The editor calls this right after setting
+    // the preset parameter from the menu; the next processBlock
+    // then applies that preset once more. (Editor half: plain
+    // button trigger + the editor's own PopupMenu; keep the two
+    // halves together, do not revert to a ComboBox.)
+    void requestPresetReapply (int index) { pendingPresetReapply.store (index); }
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     static constexpr const char* bypassParameterID    = "bypass";
     static constexpr const char* programParameterID   = "program";
@@ -110,6 +120,9 @@ private:
     std::atomic<float>* outputParameter = nullptr;
     std::atomic<float>* presetParameter = nullptr;
     int lastPreset = -1;
+    // Editor-requested re-application of the current factory
+    // preset; consumed by applyPresetIfChanged(). -1 = none.
+    std::atomic<int> pendingPresetReapply { -1 };
 
     // A/B slots (message-thread owned; the audio thread never reads
     // them - switching applies values through the parameters).

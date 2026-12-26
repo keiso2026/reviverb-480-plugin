@@ -209,8 +209,15 @@ bool RetroVerb480AudioProcessor::loadUserPreset (const juce::String& name)
 void RetroVerb480AudioProcessor::applyPresetIfChanged()
 {
     const int preset = (int) presetParameter->load();
-    if (lastPreset < 0) { lastPreset = preset; return; }
-    if (preset == lastPreset) return;
+    if (lastPreset < 0) { lastPreset = preset; pendingPresetReapply.exchange (-1); return; }
+    // An explicit re-apply request for the current preset (the
+    // editor's menu re-selection) applies it even though the
+    // preset parameter value itself did not change. A request for
+    // any other index is stale (the parameter moved on) and is
+    // dropped; the normal change path below handles that case,
+    // so a preset is still applied exactly once per change.
+    const bool reapply = pendingPresetReapply.exchange (-1) == preset;
+    if (preset == lastPreset && ! reapply) return;
     lastPreset = preset;
     switch (preset)
     {
