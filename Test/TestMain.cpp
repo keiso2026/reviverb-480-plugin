@@ -12,6 +12,7 @@
 //    dry-only with no tail.
 #include <JuceHeader.h>
 #include "../Source/PluginProcessor.h"
+#include "../Source/PluginEditor.h"
 #include "../Source/ParameterSnapshot.h"
 #include "../Source/Verb480Reverb.h"
 #include <cmath>
@@ -465,6 +466,126 @@ int main()
                && proc2.getABSlot (1).initialised
                && std::abs (proc2.getABSlot (1).values.at ("decay") - 1.25f) < 0.01f,
                "A->B copy: copied B snapshot survives state save/load");
+    }
+
+    // --- Editor sequences (v1.3.0 GUI + preset re-selection) ---
+    // Driven through the editor's real menu path: the presenter
+    // hook captures the PopupMenu the editor built and hands back
+    // the result callback, exactly as showMenuAsync would. The
+    // processor is pumped with processBlock so the preset-apply
+    // poll runs, as in a DAW.
+    {
+        RetroVerb480AudioProcessor proc;
+        proc.prepareToPlay (sampleRate, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> editorBase (proc.createEditor());
+        auto* editor = dynamic_cast<RetroVerb480AudioProcessorEditor*> (editorBase.get());
+        check (editor != nullptr, "editor: created");
+        check (editor != nullptr && editor->getWidth() == 720 && editor->getHeight() == 420,
+               "editor: window is 720x420 (mockup C)");
+
+        auto rawValue = [&proc] (const char* id)
+        {
+            return proc.getValueTreeState().getRawParameterValue (id)->load();
+        };
+        auto pump = [&proc]
+        {
+            juce::AudioBuffer<float> buffer (2, 512);
+            juce::MidiBuffer midi;
+            for (int i = 0; i < 4; ++i)
+            {
+                buffer.clear();
+                proc.processBlock (buffer, midi);
+            }
+        };
+
+        std::function<void (int)> menuResult;
+        int presenterCalls = 0;
+        editor->setPresetMenuPresenter (
+            [&menuResult, &presenterCalls] (juce::PopupMenu, std::function<void (int)> callback)
+            {
+                ++presenterCalls;
+                menuResult = std::move (callback);
+            });
+
+        // Select Vocal Plate (menu id 6): values land after the poll.
+        pump(); // settle lastPreset on the initial selector value
+        editor->openPresetMenu();
+        check (presenterCalls == 1 && editor->getPresetMenuOpenCount() == 1,
+               "editor: preset menu opens (1st time)");
+        menuResult (6);
+        pump();
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 2.4f) < 0.01f
+               && (int) rawValue (RetroVerb480AudioProcessor::programParameterID) == 2,
+               "editor: choosing Vocal Plate applies Decay 2.4 / Program Plate");
+
+        // Edit a value, then re-select the SAME preset: the preset
+        // values must come back (the v1.3.0 re-selection fix).
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 5.0f);
+        editor->openPresetMenu();
+        check (presenterCalls == 2 && editor->getPresetMenuOpenCount() == 2,
+               "editor: preset menu opens again (2nd time, no latch)");
+        menuResult (6);
+        pump();
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 2.4f) < 0.01f,
+               "editor: re-selecting the shown preset restores its values");
+
+        // Open and dismiss (result 0): nothing changes.
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 4.0f);
+        editor->openPresetMenu();
+        check (presenterCalls == 3 && editor->getPresetMenuOpenCount() == 3,
+               "editor: preset menu opens again (3rd time)");
+        menuResult (0);
+        pump();
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 4.0f) < 0.01f,
+               "editor: dismissing the preset menu changes nothing");
+
+        // Program menu: same button + own PopupMenu pattern.
+        std::function<void (int)> programResult;
+        editor->setProgramMenuPresenter (
+            [&programResult] (juce::PopupMenu, std::function<void (int)> callback)
+            {
+                programResult = std::move (callback);
+            });
+        editor->openProgramMenu();
+        programResult (2); // Room
+        check ((int) rawValue (RetroVerb480AudioProcessor::programParameterID) == 1,
+               "editor: choosing Room in the program menu sets Program");
+        editor->openProgramMenu();
+        check (editor->getProgramMenuOpenCount() == 2,
+               "editor: program menu opens again (no latch)");
+        programResult (0);
+        check ((int) rawValue (RetroVerb480AudioProcessor::programParameterID) == 1,
+               "editor: dismissing the program menu changes nothing");
+
+        // A/B through the editor buttons: edits survive switching.
+        juce::Button* buttonA = nullptr;
+        juce::Button* buttonB = nullptr;
+        for (auto* child : editor->getChildren())
+            if (auto* button = dynamic_cast<juce::Button*> (child))
+            {
+                if (button->getButtonText() == "A") buttonA = button;
+                if (button->getButtonText() == "B") buttonB = button;
+            }
+        check (buttonA != nullptr && buttonB != nullptr,
+               "editor: A / B buttons present");
+        // triggerClick posts a command message; run the dispatch
+        // loop briefly so the click actually lands, as in a DAW.
+        auto clickButton = [] (juce::Button* button)
+        {
+            button->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+        };
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 6.0f);
+        clickButton (buttonB);
+        setParam (proc, RetroVerb480AudioProcessor::decayParameterID, 1.5f);
+        clickButton (buttonA);
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 6.0f) < 0.01f,
+               "editor: A/B switch back restores A's edit");
+        clickButton (buttonB);
+        check (std::abs (rawValue (RetroVerb480AudioProcessor::decayParameterID) - 1.5f) < 0.01f,
+               "editor: B's edit was auto-kept while away");
+
+        proc.releaseResources();
     }
 
     std::printf (failures == 0 ? "ALL TESTS PASSED\n" : "%d TEST(S) FAILED\n", failures);
