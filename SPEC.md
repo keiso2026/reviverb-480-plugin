@@ -11,9 +11,10 @@ Date: 2026-12-03
   existing products use similar names. Plugin code, manufacturer
   code and bundle ID are unchanged, so DAW recognition is preserved)
 - Series: ReviVerb (224 = RV24 / 480 = RV48 / QR = RVQR / RM = RVRM)
-- Type: Clean, full-bandwidth digital reverb (Lexicon 480L type). The
-  product name and GUI do not use "Lexicon" or "480L" (trademark);
-  the hardware is the sonic model only.
+- Type: Clean, full-bandwidth digital reverb in the style of a
+  classic high-end hardware digital reverb. The product name, GUI
+  and public text use neither the original maker's name nor its
+  product name; the hardware is the sonic model only.
 - Vendor: keiso (internal metadata only. GUI shows the plugin name only)
 - Manufacturer code: Keis (unchanged) / Plugin code: RV48
 - Formats: VST3 / AU / Standalone, JUCE 8.0.10, GitHub Actions
@@ -24,7 +25,7 @@ Date: 2026-12-03
   result counts as unverified, not passed.
 - Bundle ID: com.keiso.retroverb480
 - Version display: small version label in the bottom-right corner of
-  the GUI, taken from the project version definition (v1.2.1)
+  the GUI, taken from the project version definition (v1.3.0)
 - Licence: AGPLv3 (LICENSE file and README licence section, same as
   all other keiso plugins)
 
@@ -99,9 +100,9 @@ v1.0 presets (values original):
 
 v1.1 additions (10 presets, 15 in total; added 2026-12-03, source
 only - build pending user instruction). The names and uses are
-inspired by the real 480L program directory (Halls / Rooms / Plates /
-Ambience banks and the Rich Plates "Vocal Plate", as listed in the
-public owner's manual), but every parameter value below is original,
+inspired by the original hardware's program directory (Halls /
+Rooms / Plates / Ambience banks and a rich-plates vocal plate, as
+listed in its public owner's manual), but every parameter value below is original,
 worked out for this plugin's parameter set - the real units'
 per-program parameter values are not published, and none are copied.
 Each new preset sets Program / Decay / Shape / Spread / Pre-Delay /
@@ -156,16 +157,18 @@ never touched by presets.
   uninitialised incoming slot is initialised with the pre-switch
   values (B starts as a copy of A), an initialised one is applied.
 - The editor shows A / B buttons in the selector row (active slot
-  lit), with a small right-arrow copy button between them
+  marked with a red LED since v1.3.0), with a small ">" copy
+  button (28 px) between them
   (tooltip / accessible name: "Copy A to B"). Clicking it copies
   slot A into slot B and marks B initialised. If A is active, the
   live settings are first captured into A using the same capture
   path as a slot switch; if A has not been initialised yet, it is
   seeded from the live settings first. Copying never switches the
   active slot and never changes the live settings or current sound.
-- Selector row arithmetic (v1.2): Program 64+6+170, gap 12, Preset
-  56+6+144, gap 8, A 26 + 4 + Copy 22 + 4 + B 26, gap 8, ON 76
-  = 632 <= 648 (slack 16). The window remains 680 x 380.
+- Selector row arithmetic (v1.3.0, window 720 x 420): Program LCD
+  36..300 (264), gap 16, Preset LCD 316..520 (204), gap 12,
+  A 44 + 6 + Copy 28 + 6 + B 44 (532..660), ON LED centred x 676.
+  Right edge 704 <= 720.
 - Both snapshots and the active slot are persisted in
   getStateInformation as an "ABState" child tree of the APVTS state
   (snapshots as JSON strings), so A/B - including a copied B -
@@ -185,14 +188,30 @@ Pre-Delay) produced a brief smeared / pitchy artefact. Fixed here:
    tuning switches at the bottom, then fades back in over 50 ms.
 
 ## 7. GUI
-- Title: "ReviVerb 480" only (no developer name in the GUI)
-- Layout: Program / Preset selectors and ON/OFF on the upper row;
-  Decay (large, LED-style seconds display) + Shape / Spread /
-  Pre-Delay on row A; Bass Decay / Damping / Diffusion / Mix /
-  Output on row B
+- Title: "REVIVERB 480" only (no developer name in the GUI),
+  uppercase and letter-spaced, centred at the top
+- Design (v1.3.0, user-approved mockup C 2026-12-26): dark
+  charcoal panel with corner screws, green LCD-style displays,
+  uppercase letter-spaced labels, red LED indicators - the
+  atmosphere of a classic hardware reverb remote, with rotary
+  knobs instead of sliders and an original layout. No maker or
+  product names of the original hardware appear in the GUI.
+- Layout: Program / Preset LCD fields (click to open a menu),
+  A / ">" / B buttons and the ON LED on the upper row;
+  Decay / Shape / Spread / Pre-Delay (large knobs, LCD value
+  boxes) on row A; Bass Decay / Damping / Diffusion / Mix /
+  Output (small knobs, green value text) on row B. Knobs: dark
+  body, tick marks, green value arc, white pointer line.
+- Preset re-selection (v1.3.0): the Program / Preset triggers are
+  plain buttons showing the editor's own PopupMenu (never a
+  ComboBox - see PluginEditor.h for why), and the processor
+  honours requestPresetReapply() in its apply poll, so choosing
+  the already-shown factory preset re-applies its values.
+  Dismissing a menu changes nothing.
 - Version label: small, bottom-right, from the project version
-- Size: 680 x 380 px. Verify before delivery that no knob row or
-  label overflows the window (lesson from Simple FM Synth).
+- Size: 720 x 420 px. Verify before delivery that no knob row or
+  label overflows the window (lesson from Simple FM Synth), and
+  inspect the UI capture (ui-capture.png) at every local check.
 
 ## 8. Confirmed decisions (2026-12-03, recommended plan approved)
 1. Modulation: no Chorus knob, internal random micro-modulation only.

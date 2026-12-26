@@ -3,8 +3,8 @@
 - 2026-12-03: v1.0.0 project created at ~/workspace/vst-retro-verb-480/
   - Vendor keiso, manufacturer Keis, plugin code RV48, bundle ID
     com.keiso.retroverb480, JUCE 8.0.10. Product name / GUI title is
-    "Retro Verb 480" only - no "Lexicon", no "480L", no vendor name
-    in the GUI.
+    "Retro Verb 480" only - no original maker / product names and
+    no vendor name in the GUI.
   - Spec confirmed by user on 2026-12-03 (recommended plan; SPEC.md).
     Series: Retro Verb (224 = RV24 / QR = RVQR / RM = RVRM).
   - DSP (Source/Verb480Reverb.h, original implementation):
@@ -120,8 +120,9 @@
   - New presets (indices 5-14, 15 presets in total): Vocal Plate,
     Snare Plate, Fat Plate, Large Church, Jazz Hall, Music Club,
     Wood Room, Small & Bright, Large Ambience, Parking Hall.
-    Names/uses inspired by the real 480L program directory (public
-    owner's manual); all values original for this parameter set.
+    Names/uses inspired by the original hardware's program
+    directory (public owner's manual); all values original for
+    this parameter set.
     Each sets Program / Decay / Shape / Spread / Pre-Delay /
     Bass Decay / Damping / Diffusion explicitly; Mix / Output
     untouched. Full values in SPEC.md section 6.
@@ -204,8 +205,8 @@
   (SOURCE ONLY - GitHub upload / Mac build NOT done; GitHub still
   carries the v1.1.0 build under the old name "Retro Verb 480").
   The user renamed the whole series from "Retro Verb" to
-  "ReviVerb" (existing products use similar names: Vermona
-  Retroverb Lancet, GFS Retro Verb Classic). Version stays 1.1.0.
+  "ReviVerb" (existing third-party products use similar names).
+  Version stays 1.1.0.
   Same approach as the ReviVerb RM rename.
   - Changed: CMakeLists PRODUCT_NAME and the test target's
     JucePlugin_Name -> "ReviVerb 480" (plus the test-harness option
@@ -353,3 +354,122 @@
     Mac-built and published on 2026-12-07).
   - Changed files: CMakeLists.txt, Source/PluginEditor.cpp,
     SPEC.md, README.md, PROGRESS.md, plus ui-capture.png (new).
+
+## 2026-12-10 - Pending for next update: preset re-selection fix
+
+- User decision (2026-12-10): port the preset re-selection fix
+  (corrected pattern in ReviDrum V v1.2.2) into this plugin as part of its
+  NEXT update. Do NOT rebuild or release for this fix alone.
+- Defect: re-selecting the currently displayed preset does
+  nothing - the ComboBox suppresses the change notification
+  when the selected id is unchanged, and the processor's
+  preset-apply poll skips unchanged selector values - so after
+  tweaking knobs there is no way to re-apply the shown preset.
+- Fix pattern (CORRECTED 2026-12-10): editor-side plain
+  button trigger (PresetMenuButton -> openPresetMenu() showing
+  the editor's own PopupMenu) plus processor-side
+  requestPresetReapply() honoured by the apply poll, as
+  implemented in ReviDrum V v1.2.2 and now in the shared
+  template (~/workspace/vst-template/, see TEMPLATE-NOTES.md).
+  Do NOT use the earlier v1.2.1 PresetComboBox showPopup()
+  override: it latches JUCE ComboBox's private menuActive
+  flag, so the menu opens only once (user-reported in DAW).
+- Registration only: no source changes, no version bump.
+
+## Pending for next update (recorded 2026-12-11, user request)
+- README install section: Automator folder-action explanation added
+  locally (auto-remove quarantine on copy into VST3/Components).
+  Include README.md in the next GitHub upload/build; no standalone
+  rebuild or upload for this alone.
+
+
+## 元ネタ固有名詞のぼかし（保留・2026-12-13）
+
+- 次回のソース修正・ビルド・GitHub反映のタイミングで、README.md / SPEC.md / PROGRESS.md / ソース・テスト内コメントに残る元ネタ実機のメーカー名・製品名等の固有名詞を、一般的な表現へぼかすか削除する（ユーザー指示 2026-12-13）。この作業だけのための単独アップロード・単独ビルドはしない。
+- 型番だけの表記（オペアンプ型番、テープ型番など）はそのままでよい。ハース効果・Dattorro型のような学術・一般用語も残す。
+- 免責文でメーカー名を挙げる形も対象。製品名・プラグインコード・バンドルID・パラメーターID・保存形式は変えない。
+
+## Pending - at next build (noted 2026-12-14)
+- Rename the build artifact RetroVerb480-macOS -> ReviVerb480-macOS (user rule 2026-12-14:
+  renamed plugins' artifact names follow the new product name, past
+  and future; fold into the next build, no standalone rebuild).
+  Edit .github/workflows/build-mac.yml: the ditto zip name, the
+  upload-artifact name, and the artifact path. Also update
+  README/PROGRESS artifact-name mentions if any. Plugin contents
+  unchanged.
+
+## 2026-12-26 - v1.3.0 GUI redesign (mockup C) + pending items folded in (SOURCE ONLY)
+
+- User approved design mockup C on 2026-12-26 ("C案で実装して"):
+  dark charcoal panel with corner screws, green LCD-style
+  displays, uppercase letter-spaced labels, red LEDs - the
+  atmosphere of a classic hardware reverb remote, rotary knobs
+  instead of sliders, original layout. Window 680x380 -> 720x420.
+  Title "REVIVERB 480" centred; Program / Preset are LCD fields
+  (small caption + large mono value, uppercase); A / ">" (28 px) /
+  B panel buttons with a red LED on the active slot; ON is a red
+  LED + caption (bypass crossfade unchanged); row A knobs
+  (Decay / Shape / Spread / Pre-Delay) with LCD value boxes,
+  row B knobs (Bass Decay / Damping / Diffusion / Mix / Output)
+  with green value text; knobs have tick marks, green value arc,
+  white pointer. Version label bottom-right from project VERSION
+  (now 1.3.0 in CMakeLists, all places).
+- Preset re-selection fix ported (pending since 2026-12-10):
+  Program / Preset triggers are plain buttons (LcdMenuButton)
+  showing the editor's own PopupMenu - no ComboBox anywhere in
+  the selector row - and the processor honours
+  requestPresetReapply() in applyPresetIfChanged(). User presets
+  (User: <name>, Save / Delete) stay in the same menu. Program
+  menu uses the same pattern; program-change wet fade unchanged.
+- Public-text trademark scrub (pending since 2026-12-13) done:
+  README.md / SPEC.md / PROGRESS.md / source & test comments no
+  longer name the original maker / product (or the similarly
+  named third-party products behind the series rename); generic
+  wording throughout. Verified by grep over the upload file set:
+  0 hits. README also switched to the ファクトリープリセット
+  wording and the ">" button wording in current-state text.
+- Artifact rename (pending since 2026-12-14) done in
+  .github/workflows/build-mac.yml: ditto zip, upload-artifact
+  name and path RetroVerb480-macOS -> ReviVerb480-macOS (YAML
+  re-parsed OK); README download step updated. Workflow edit
+  only - no build run.
+- Tools/CaptureMain.cpp added (template capture tool, option
+  RETRO_VERB_480_BUILD_CAPTURE) with a delete-before-write fix:
+  JUCE FileOutputStream does not truncate an existing file, so
+  overwriting a larger old ui-capture.png left trailing bytes
+  (the first capture this round read back as the old 680x380
+  image). The template tool has the same latent issue.
+- Parameter IDs / order / state format / DSP unchanged; old
+  projects load as before. One construction-order bug found and
+  fixed during verification: refreshValueLabels() ran from the
+  first slider attachment's onValueChange before later knobs had
+  their parameterID set (null deref, segfault in test/capture);
+  now guarded.
+- Verification (local Linux, code check only): VST3 / Standalone
+  / Test / Capture built (Release; first full build OOM-killed a
+  compiler at -j4 under parallel load, completed at -j2).
+  Test harness: ALL TESTS PASSED - 61 PASS / 0 FAIL (47 existing
+  DSP / snapshot / A/B checks with unchanged measured values -
+  Hall tails 1.33 s / 2.85 s, Shape late/early 0.043 -> 0.195 -
+  plus 14 new editor-sequence checks: editor created at 720x420,
+  preset menu opens 1st/2nd/3rd time through the presenter hook
+  (no latch), choosing Vocal Plate applies, re-selecting the
+  shown preset after an edit restores its values, dismissing
+  (result 0) changes nothing, program menu choose/dismiss/reopen,
+  A/B button clicks (triggerClick + dispatch loop; test target
+  defines JUCE_MODAL_LOOPS_PERMITTED=1) keep edits across
+  switches). UI capture rendered from the implemented editor to
+  ui-capture.png (1440x840 at 2x) and inspected: matches mockup
+  C, no overflow / overlap / clipped labels, ">" and red LEDs
+  visible, version reads v1.3.0.
+- Changed files: Source/PluginEditor.h, Source/PluginEditor.cpp,
+  Source/PluginProcessor.h, Source/PluginProcessor.cpp,
+  Test/TestMain.cpp, Tools/CaptureMain.cpp (new), CMakeLists.txt,
+  .github/workflows/build-mac.yml, README.md, SPEC.md,
+  PROGRESS.md, ui-capture.png.
+- NOT done (awaiting user instruction): GitHub upload, Mac
+  build, DAW check. The three pending items above (preset
+  re-selection, trademark scrub, artifact rename) are now folded
+  in and no longer pending; the README Automator explanation
+  (2026-12-11) is in the local README and rides along with the
+  next upload as before.
